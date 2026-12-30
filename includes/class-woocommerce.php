@@ -29,15 +29,14 @@ class WooCommerce {
 	public static function init() {
 		self::$session_header = apply_filters( 'graphql_woocommerce_cart_session_http_header', 'woocommerce-session' );
 
-		// Check if request is a GraphQL POST request.
 		if ( ! self::is_session_handler_disabled() ) {
 			add_filter( 'woocommerce_session_handler', [ self::class, 'woocommerce_session_handler' ] );
 			add_filter( 'graphql_response_headers_to_send', [ self::class, 'add_session_header_to_expose_headers' ] );
 			add_filter( 'graphql_access_control_allow_headers', [ self::class, 'add_session_header_to_allow_headers' ] );
-
-			// Initialize cart/session after JWT authentication has had a chance to run.
-			add_action( 'init_graphql_request', [ self::class, 'initialize_session_and_cart' ] );
 		}
+
+		// Both cookie and QL sessions need a cart after authentication.
+		add_action( 'init_graphql_request', [ self::class, 'initialize_session_and_cart' ] );
 
 		// Authenticate pre-auth download URLs before WooCommerce's download handler.
 		if ( 'on' === woographql_setting( 'enable_pre_auth_download_urls', 'off' ) ) {
@@ -96,7 +95,7 @@ class WooCommerce {
 	/**
 	 * Initialize WooCommerce session and cart for GraphQL requests.
 	 *
-	 * This is hooked to 'graphql_before_execute' to ensure JWT authentication has
+	 * This is hooked to 'init_graphql_request' to ensure JWT authentication has
 	 * had a chance to set the current user before the session is initialized.
 	 * This fixes an issue where guest sessions weren't being updated when a user
 	 * provides both a Cart-Token (session) and Authorization (JWT) header.
