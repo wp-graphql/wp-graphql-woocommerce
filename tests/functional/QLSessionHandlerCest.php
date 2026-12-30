@@ -15,7 +15,29 @@ class QLSessionHandlerCest {
 		}
 	}
 
-	// tests
+	public function testCartMutationWithDefaultWooCommerceSession( FunctionalTester $I ) {
+		$I->setWooGraphQLSetting( 'disable_ql_session_handler', 'on' );
+
+		try {
+			$result = $I->sendGraphQLRequest(
+				'mutation AddItem($id: Int!) {
+					addCartItems(input: { items: [{ productId: $id, quantity: 1 }] }) {
+						cart { contents { itemCount } }
+					}
+				}',
+				[ 'id' => $this->product_catalog['t-shirt'] ]
+			);
+
+			$I->assertQuerySuccessful(
+				$result,
+				[ $I->expectField( 'addCartItems.cart.contents.itemCount', 1 ) ]
+			);
+			$I->dontSeeHttpHeader( 'woocommerce-session' );
+		} finally {
+			$I->setWooGraphQLSetting( 'disable_ql_session_handler', 'off' );
+		}
+	}
+
 	public function testCartMutationsWithValidCartSessionToken( FunctionalTester $I ) {
 		/**
 		 * Add item to the cart
